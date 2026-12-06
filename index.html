@@ -238,6 +238,17 @@
                             <span>Informasi Data Terpindai</span>
                             <span id="borrow-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Menunggu Scan...</span>
                         </h3>
+
+                        <!-- KOTAK PERINGATAN KERAS PEMINJAMAN DITOLAK -->
+                        <div id="borrow-warning-box" class="hidden mb-4 bg-rose-50 border-2 border-rose-500 text-rose-800 p-4 rounded-xl flex items-start space-x-3 shadow-sm">
+                            <div class="w-10 h-10 bg-rose-600 text-white rounded-xl flex items-center justify-center text-lg flex-shrink-0 mt-0.5">
+                                <i class="fa-solid fa-hand"></i>
+                            </div>
+                            <div>
+                                <h4 id="borrow-warning-title" class="font-bold text-rose-900 text-sm uppercase tracking-wide">Peminjaman Ditolak!</h4>
+                                <p id="borrow-warning-desc" class="text-xs text-rose-700 mt-1 leading-relaxed">-</p>
+                            </div>
+                        </div>
                         
                         <div id="borrow-result-container" class="hidden space-y-6">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -345,6 +356,17 @@
                             <span>Verifikasi Data Pengembalian</span>
                             <span id="return-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Menunggu Scan...</span>
                         </h3>
+
+                        <!-- KOTAK PERINGATAN KERAS PENGEMBALIAN DITOLAK -->
+                        <div id="return-warning-box" class="hidden mb-4 bg-amber-50 border-2 border-amber-500 text-amber-900 p-4 rounded-xl flex items-start space-x-3 shadow-sm">
+                            <div class="w-10 h-10 bg-amber-600 text-white rounded-xl flex items-center justify-center text-lg flex-shrink-0 mt-0.5">
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                            </div>
+                            <div>
+                                <h4 id="return-warning-title" class="font-bold text-amber-950 text-sm uppercase tracking-wide">Pengembalian Ditolak!</h4>
+                                <p id="return-warning-desc" class="text-xs text-amber-800 mt-1 leading-relaxed">-</p>
+                            </div>
+                        </div>
                         
                         <div id="return-result-container" class="hidden space-y-6">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -783,31 +805,32 @@
 
                 studentDatabase = {};
                 siswaData.forEach(row => {
-                    studentDatabase[row.nis] = {
+                    const cleanNis = String(row.nis).trim();
+                    studentDatabase[cleanNis] = {
                         name: row.nama,
                         kelas: row.kelas,
-                        laptop: row.laptop,
-                        loker: row.loker,
+                        laptop: String(row.laptop || '').trim(),
+                        loker: String(row.loker || '').trim(),
                         status: row.status
                     };
                 });
 
-                // 2. Fetch 200 log terbaru untuk menghitung status terakhir setiap unit
+                // 2. Fetch 500 log terbaru untuk menghitung status terakhir setiap unit
                 const { data: logsData, error: logsError } = await supabaseClient
                     .from('logs')
                     .select('*')
                     .order('id', { ascending: false })
-                    .limit(200);
+                    .limit(500);
 
                 if (logsError) throw logsError;
 
                 activityLogs = logsData.map(row => ({
                     timestamp: row.timestamp,
-                    nis: row.nis,
+                    nis: String(row.nis).trim(),
                     name: row.nama,
                     kelas: row.kelas,
-                    laptop: row.laptop,
-                    type: row.keterangan,
+                    laptop: String(row.laptop || '').trim(),
+                    type: String(row.keterangan || '').trim(),
                     time: row.waktu
                 }));
 
@@ -828,40 +851,43 @@
             const latestLogByNis = {};
             // activityLogs sudah terurut dari terbaru (id DESC)
             activityLogs.forEach(log => {
-                if (!latestLogByNis[log.nis]) {
-                    latestLogByNis[log.nis] = log;
+                const key = String(log.nis).trim();
+                if (!latestLogByNis[key]) {
+                    latestLogByNis[key] = log;
                 }
             });
 
             const list = [];
             Object.keys(studentDatabase).forEach(nis => {
-                const s = studentDatabase[nis];
-                const lastLog = latestLogByNis[nis];
+                const cleanNis = String(nis).trim();
+                const s = studentDatabase[cleanNis];
+                const lastLog = latestLogByNis[cleanNis];
                 let category = 'locker'; // Default: tersimpan aman di loker
                 let statusText = 'Tersimpan di Loker';
                 let lastTime = '-';
 
                 if (lastLog) {
                     lastTime = lastLog.time;
-                    if (lastLog.type.startsWith('Dipinjam')) {
+                    const ketLower = lastLog.type.toLowerCase();
+                    if (ketLower.startsWith('dipinjam')) {
                         category = 'borrowed';
                         statusText = lastLog.type;
-                    } else if (lastLog.type.startsWith('Izin')) {
-                        if (lastLog.type.includes('Titip di Loker')) {
+                    } else if (ketLower.startsWith('izin')) {
+                        if (ketLower.includes('titip di loker')) {
                             category = 'locker';
                             statusText = lastLog.type;
                         } else {
                             category = 'permission';
                             statusText = lastLog.type;
                         }
-                    } else if (lastLog.type.startsWith('Dikembalikan')) {
+                    } else if (ketLower.startsWith('dikembalikan')) {
                         category = 'locker';
                         statusText = lastLog.type;
                     }
                 }
 
                 list.push({
-                    nis,
+                    nis: cleanNis,
                     name: s.name,
                     kelas: s.kelas,
                     laptop: s.laptop,
@@ -1160,86 +1186,78 @@
                 tbody.appendChild(tr);
             });
         }
+        // Cek status terkini langsung ke Supabase (Real-Time Anti Double Scan)
+        async function fetchRealtimeStudentStatus(nis) {
+            const cleanNis = String(nis).trim();
+            const { data, error } = await supabaseClient
+                .from('logs')
+                .select('*')
+                .eq('nis', cleanNis)
+                .order('id', { ascending: false })
+                .limit(1);
 
-        function promptDeleteStudent(nis) {
-            const s = studentDatabase[nis];
-            if (!s) return;
-            pendingDeleteNis = nis;
-            document.getElementById('delete-target-info').innerText = `${s.name} (NIS: ${nis} | ${s.kelas} | ${s.laptop})`;
-            document.getElementById('delete-modal').classList.remove('hidden');
-        }
-
-        function closeDeleteModal() {
-            pendingDeleteNis = null;
-            document.getElementById('delete-modal').classList.add('hidden');
-        }
-
-        async function executeDeleteStudent() {
-            if (!pendingDeleteNis) return;
-            const btn = document.getElementById('btn-confirm-delete');
-            btn.disabled = true;
-
-            try {
-                const { error } = await supabaseClient
-                    .from('siswa')
-                    .delete()
-                    .eq('nis', pendingDeleteNis);
-
-                if (error) throw error;
-
-                showToast("Data Dihapus", `Data siswa dengan NIS ${pendingDeleteNis} telah dihapus.`);
-                closeDeleteModal();
-                await loadDatabase();
-            } catch (err) {
-                showToast("Gagal Menghapus", err.message, false);
-            } finally {
-                btn.disabled = false;
+            if (error || !data || data.length === 0) {
+                return { category: 'locker', statusText: 'Tersimpan di Loker', time: '-' };
             }
+
+            const lastLog = data[0];
+            const ketLower = String(lastLog.keterangan || '').trim().toLowerCase();
+            if (ketLower.startsWith('dipinjam')) {
+                return { category: 'borrowed', statusText: lastLog.keterangan, time: lastLog.waktu };
+            } else if (ketLower.startsWith('izin')) {
+                if (ketLower.includes('titip di loker')) {
+                    return { category: 'locker', statusText: lastLog.keterangan, time: lastLog.waktu };
+                }
+                return { category: 'permission', statusText: lastLog.keterangan, time: lastLog.waktu };
+            }
+            return { category: 'locker', statusText: lastLog.keterangan, time: lastLog.waktu };
         }
 
-        function showToast(title, desc, isSuccess = true) {
-            const toast = document.getElementById('toast-notification');
-            const icon = document.getElementById('toast-icon');
-            document.getElementById('toast-title').innerText = title;
-            document.getElementById('toast-desc').innerText = desc;
-            
-            icon.className = isSuccess ? "w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white text-lg flex-shrink-0" : "w-10 h-10 rounded-xl bg-rose-600 flex items-center justify-center text-white text-lg flex-shrink-0";
-            icon.innerHTML = isSuccess ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-solid fa-triangle-exclamation"></i>';
-
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3500);
-        }
-
-        function handleBorrowScan(e) {
+        async function handleBorrowScan(e) {
             e.preventDefault();
-            const nis = document.getElementById('borrow-nis').value.trim();
+            const nisInput = document.getElementById('borrow-nis');
+            const nis = nisInput.value.trim();
             const student = studentDatabase[nis];
 
+            document.getElementById('borrow-warning-box').classList.add('hidden');
+
             if (!student) {
+                resetBorrowUI();
                 showToast("Siswa Tidak Ditemukan", `NIS ${nis} tidak terdaftar di database.`, false);
-                document.getElementById('borrow-nis').select();
+                nisInput.select();
                 return;
             }
 
-            // Validasi status transaksi terkini (1 kali transaksi)
-            const currentStates = getComputedStudentStates();
-            const stateInfo = currentStates.find(item => item.nis === nis);
+            // Cek status real-time langsung ke database Supabase agar tidak bisa lolos 2x
+            const liveState = await fetchRealtimeStudentStatus(nis);
 
-            if (stateInfo && stateInfo.category === 'borrowed') {
+            if (liveState.category === 'borrowed') {
                 resetBorrowUI();
-                showToast("Peminjaman Ditolak", `${student.name} masih meminjam laptop ${student.laptop}. Harap kembalikan terlebih dahulu!`, false);
-                document.getElementById('borrow-nis').value = '';
-                document.getElementById('borrow-nis').focus();
+                const warnBox = document.getElementById('borrow-warning-box');
+                document.getElementById('borrow-warning-title').innerText = `LAPTOP SEDANG DIPINJAM (${student.name})`;
+                document.getElementById('borrow-warning-desc').innerHTML = `Siswa <b>${student.name}</b> (NIS: ${nis}) masih berstatus <b>"${liveState.statusText}"</b> sejak pukul <b>${liveState.time}</b>.<br>Peminjaman 2 kali tidak diperbolehkan. Silakan lakukan <b>Pengembalian</b> terlebih dahulu!`;
+                warnBox.classList.remove('hidden');
+
+                document.getElementById('borrow-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-bold";
+                document.getElementById('borrow-status-badge').innerText = "Ditolak: Sedang Dipinjam";
+                showToast("Laptop Sedang Dipinjam!", `${student.name} belum mengembalikan laptop ${student.laptop}.`, false);
+                nisInput.value = '';
+                nisInput.focus();
                 return;
             }
 
-            if (stateInfo && stateInfo.category === 'permission') {
+            if (liveState.category === 'permission') {
                 resetBorrowUI();
-                showToast("Peminjaman Ditolak", `${student.name} berstatus "${stateInfo.statusText}". Silakan lakukan Pengembalian terlebih dahulu.`, false);
-                document.getElementById('borrow-nis').value = '';
-                document.getElementById('borrow-nis').focus();
+                const warnBox = document.getElementById('borrow-warning-box');
+                document.getElementById('borrow-warning-title').innerText = `STATUS IZIN AKTIF (${student.name})`;
+                document.getElementById('borrow-warning-desc').innerHTML = `Siswa <b>${student.name}</b> sedang memiliki status <b>"${liveState.statusText}"</b>.<br>Tidak dapat melakukan peminjaman baru sebelum melakukan <b>Pengembalian</b>.`;
+                warnBox.classList.remove('hidden');
+
+                document.getElementById('borrow-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-bold";
+                document.getElementById('borrow-status-badge').innerText = "Ditolak: Status Izin";
+                showToast("Peminjaman Ditolak", `${student.name} berstatus ${liveState.statusText}.`, false);
+                nisInput.value = '';
+                nisInput.focus();
                 return;
             }
 
@@ -1271,21 +1289,20 @@
         async function confirmBorrowAction() {
             if (!tempScannedStudent) return;
 
-            // Cek ulang status sebelum menyimpan (mencegah klik ganda / 2x transaksi)
-            const currentStates = getComputedStudentStates();
-            const stateInfo = currentStates.find(item => item.nis === tempScannedStudent.nis);
-            if (stateInfo && (stateInfo.category === 'borrowed' || stateInfo.category === 'permission')) {
-                showToast("Transaksi Ditolak", `Status ${tempScannedStudent.name} sudah tercatat (${stateInfo.statusText}).`, false);
-                document.getElementById('form-borrow').reset();
-                resetBorrowUI();
-                document.getElementById('borrow-nis').focus();
-                return;
-            }
-
             const btn = document.getElementById('btn-confirm-borrow');
             btn.disabled = true;
 
             try {
+                // Verifikasi ulang real-time ke Supabase tepat sebelum INSERT
+                const liveState = await fetchRealtimeStudentStatus(tempScannedStudent.nis);
+                if (liveState.category === 'borrowed' || liveState.category === 'permission') {
+                    showToast("Laptop Sedang Dipinjam!", `Transaksi dibatalkan karena ${tempScannedStudent.name} sudah berstatus ${liveState.statusText}.`, false);
+                    document.getElementById('form-borrow').reset();
+                    resetBorrowUI();
+                    document.getElementById('borrow-nis').focus();
+                    return;
+                }
+
                 const { error } = await supabaseClient
                     .from('logs')
                     .insert([{
@@ -1311,26 +1328,36 @@
             }
         }
 
-        function handleReturnScan(e) {
+        async function handleReturnScan(e) {
             e.preventDefault();
-            const nis = document.getElementById('return-nis').value.trim();
+            const nisInput = document.getElementById('return-nis');
+            const nis = nisInput.value.trim();
             const student = studentDatabase[nis];
 
+            document.getElementById('return-warning-box').classList.add('hidden');
+
             if (!student) {
+                resetReturnUI();
                 showToast("Siswa Tidak Ditemukan", `NIS ${nis} tidak terdaftar.`, false);
-                document.getElementById('return-nis').select();
+                nisInput.select();
                 return;
             }
 
-            // Validasi: hanya bisa mengembalikan jika statusnya sedang dipinjam atau izin bawa pulang
-            const currentStates = getComputedStudentStates();
-            const stateInfo = currentStates.find(item => item.nis === nis);
+            // Cek status real-time langsung ke database Supabase
+            const liveState = await fetchRealtimeStudentStatus(nis);
 
-            if (stateInfo && stateInfo.category === 'locker') {
+            if (liveState.category === 'locker') {
                 resetReturnUI();
-                showToast("Pengembalian Ditolak", `Laptop ${student.laptop} (${student.name}) sudah berada di loker / belum dipinjam!`, false);
-                document.getElementById('return-nis').value = '';
-                document.getElementById('return-nis').focus();
+                const warnBox = document.getElementById('return-warning-box');
+                document.getElementById('return-warning-title').innerText = `LAPTOP SUDAH DI LOKER (${student.name})`;
+                document.getElementById('return-warning-desc').innerHTML = `Laptop <b>${student.laptop}</b> milik <b>${student.name}</b> sudah tercatat berada di dalam loker (<b>${liveState.statusText}</b>).<br>Tidak dapat melakukan pengembalian 2 kali!`;
+                warnBox.classList.remove('hidden');
+
+                document.getElementById('return-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold";
+                document.getElementById('return-status-badge').innerText = "Ditolak: Sudah di Loker";
+                showToast("Pengembalian Ditolak", `Laptop ${student.laptop} sudah berada di loker!`, false);
+                nisInput.value = '';
+                nisInput.focus();
                 return;
             }
 
@@ -1345,7 +1372,7 @@
             document.getElementById('return-result-container').classList.remove('hidden');
             document.getElementById('return-action-box').classList.remove('hidden');
             document.getElementById('return-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold";
-            document.getElementById('return-status-badge').innerText = stateInfo && stateInfo.category === 'permission' ? "Pengembalian Izin Pulang" : "Siap Dikembalikan";
+            document.getElementById('return-status-badge').innerText = liveState.category === 'permission' ? "Pengembalian Izin Pulang" : "Siap Dikembalikan";
 
             showToast("Scan Berhasil", `Data laptop ${student.laptop} terdeteksi.`);
         }
@@ -1362,22 +1389,21 @@
         async function confirmReturnAction() {
             if (!tempScannedStudent) return;
 
-            // Cek ulang status sebelum menyimpan (mencegah klik ganda / 2x pengembalian)
-            const currentStates = getComputedStudentStates();
-            const stateInfo = currentStates.find(item => item.nis === tempScannedStudent.nis);
-            if (stateInfo && stateInfo.category === 'locker') {
-                showToast("Transaksi Ditolak", `Laptop ${tempScannedStudent.laptop} sudah tercatat dikembalikan di loker.`, false);
-                document.getElementById('form-return').reset();
-                resetReturnUI();
-                document.getElementById('return-nis').focus();
-                return;
-            }
-
-            const condition = document.getElementById('res-return-condition').value;
             const btn = document.getElementById('btn-confirm-return');
             btn.disabled = true;
 
             try {
+                // Verifikasi ulang real-time ke Supabase tepat sebelum INSERT
+                const liveState = await fetchRealtimeStudentStatus(tempScannedStudent.nis);
+                if (liveState.category === 'locker') {
+                    showToast("Transaksi Ditolak", `Laptop ${tempScannedStudent.laptop} sudah tercatat di loker.`, false);
+                    document.getElementById('form-return').reset();
+                    resetReturnUI();
+                    document.getElementById('return-nis').focus();
+                    return;
+                }
+
+                const condition = document.getElementById('res-return-condition').value;
                 const { error } = await supabaseClient
                     .from('logs')
                     .insert([{
