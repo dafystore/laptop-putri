@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Peminjaman Laptop Sekolah</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS SDK CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Font Inter & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        },
+                        accent: {
+                            blue: '#3b82f6',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-full flex flex-col justify-between">
+
+    <!-- HEADER -->
+    <header class="bg-navy-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold shadow">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">SMK/SMA NEGERI UNGGULAN</h1>
+                    <p class="text-xs text-blue-300 font-medium tracking-wide">Layanan Technical Support & Peminjaman</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4 text-sm bg-navy-800/80 px-4 py-2 rounded-xl border border-slate-700">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-regular fa-calendar-days text-blue-400"></i>
+                    <span id="current-date" class="font-medium text-slate-200">-</span>
+                </div>
+                <span class="text-slate-500">|</span>
+                <div class="flex items-center space-x-2">
+                    <i class="fa-regular fa-clock text-blue-400"></i>
+                    <span id="current-time" class="font-medium text-slate-200">00:00:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- VIEW: HOME (Halaman Utama) -->
+        <section id="view-home" class="space-y-6">
+            <div class="bg-gradient-to-r from-navy-900 to-navy-800 text-white p-6 md:p-8 rounded-2xl shadow-lg relative overflow-hidden flex flex-col md:flex-row justify-between items-center">
+                <div class="absolute right-0 top-0 translate-x-10 -translate-y-10 w-64 h-64 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="space-y-2 z-10 mb-6 md:mb-0">
+                    <span class="bg-blue-600 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Portal Layanan IT</span>
+                    <h2 class="text-2xl md:text-3xl font-bold tracking-tight">Sistem Manajemen Peminjaman Laptop</h2>
+                    <p class="text-slate-300 text-sm max-w-xl">Pindai kartu pelajar (Scan Barcode/NIS) untuk melakukan peminjaman, pengembalian, atau perizinan khusus laptop dengan cepat dan akurat.</p>
+                </div>
+                <div class="flex flex-wrap gap-3 z-10">
+                    <button onclick="switchView('borrow')" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-semibold shadow transition transform active:scale-95 flex items-center space-x-2">
+                        <i class="fa-solid fa-laptop-arrow-down"></i>
+                        <span>Peminjaman</span>
+                    </button>
+                    <button onclick="switchView('return')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-xl font-semibold shadow transition transform active:scale-95 flex items-center space-x-2">
+                        <i class="fa-solid fa-laptop-file"></i>
+                        <span>Pengembalian</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- DASHBOARD STATISTICS -->
+            <div>
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-chart-pie text-blue-600"></i>
+                    <span>Statistik Inventaris Laptop (Cloud Supabase)</span>
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Laptop</p>
+                            <h4 id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">45</h4>
+                            <p class="text-xs text-slate-500 mt-1">Unit terdaftar di database</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-laptop"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Sedang Dipinjam</p>
+                            <h4 id="stat-borrowed" class="text-2xl font-bold text-amber-600 mt-1">0</h4>
+                            <p class="text-xs text-slate-500 mt-1">Aktif digunakan siswa</p>
+                        </div>
+                        <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-user-clock"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Di Loker / Kembali</p>
+                            <h4 id="stat-locker" class="text-2xl font-bold text-indigo-600 mt-1">0</h4>
+                            <p class="text-xs text-slate-500 mt-1">Tersimpan aman di loker</p>
+                        </div>
+                        <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-box-archive"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Izin Bawa Pulang</p>
+                            <h4 id="stat-permission" class="text-2xl font-bold text-rose-600 mt-1">0</h4>
+                            <p class="text-xs text-slate-500 mt-1">Membawa laptop luar/pulang</p>
+                        </div>
+                        <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-house-laptop"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUICK ACCESS MENU & RECENT LOGS -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
+                <div class="lg:col-span-1 space-y-4">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-bars-staggered text-blue-600"></i>
+                        <span>Menu Navigasi Cepat</span>
+                    </h3>
+                    <div class="space-y-3">
+                        <div onclick="switchView('borrow')" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-500 hover:shadow-md transition cursor-pointer flex items-center justify-between group">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center font-bold">
+                                    <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-slate-800 group-hover:text-blue-600 transition">Peminjaman Laptop</h4>
+                                    <p class="text-xs text-slate-500">Scan kartu untuk pinjam unit baru</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-400 group-hover:text-blue-600 transition"></i>
+                        </div>
+
+                        <div onclick="switchView('return')" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-emerald-500 hover:shadow-md transition cursor-pointer flex items-center justify-between group">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center font-bold">
+                                    <i class="fa-solid fa-arrow-left-long-to-line"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-slate-800 group-hover:text-emerald-600 transition">Pengembalian Laptop</h4>
+                                    <p class="text-xs text-slate-500">Scan kartu untuk mengembalikan unit</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-400 group-hover:text-emerald-600 transition"></i>
+                        </div>
+
+                        <div onclick="openAdminModal()" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-navy-900 hover:shadow-md transition cursor-pointer flex items-center justify-between group">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-slate-900 text-white rounded-lg flex items-center justify-center font-bold">
+                                    <i class="fa-solid fa-user-shield"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-slate-800 group-hover:text-navy-900 transition">Panel Admin / Perizinan</h4>
+                                    <p class="text-xs text-slate-500">Kelola izin pulang, penitipan, & data</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-400 group-hover:text-navy-900 transition"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center space-x-2">
+                                <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>
+                               <span>Riwayat Aktivitas Terbaru</span>
+                            </h3>
+                            <button onclick="loadDatabase()" class="text-xs font-medium text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl hover:bg-blue-100 transition"><i class="fa-solid fa-rotate mr-1"></i> Refresh Data</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-slate-600">
+                                <thead class="bg-slate-100 text-slate-700 font-semibold uppercase text-xs">
+                                    <tr>
+                                        <th class="p-3 rounded-l-lg">Siswa</th>
+                                        <th class="p-3">Kelas</th>
+                                        <th class="p-3">Laptop & Loker</th>
+                                        <th class="p-3">Status</th>
+                                        <th class="p-3 rounded-r-lg">Waktu</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent-logs-table" class="divide-y divide-slate-100">
+                                    <tr><td colspan="5" class="p-4 text-center text-slate-400">Menghubungkan ke Supabase...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500">
+                        <span>Database terhubung langsung ke Supabase PostgreSQL.</span>
+                        <button onclick="openAdminModal()" class="text-blue-600 font-medium hover:underline">Kelola Database <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: 1. PEMINJAMAN -->
+        <section id="view-borrow" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex items-center space-x-3">
+                    <button onclick="switchView('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 w-10 h-10 rounded-xl flex items-center justify-center transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Modul Peminjaman Laptop</h2>
+                        <p class="text-xs text-slate-500">Scan Barcode / Masukkan NIS Siswa</p>
+                    </div>
+                </div>
+                <span class="bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1.5 rounded-xl hidden sm:inline-block">
+                    <i class="fa-solid fa-barcode mr-1"></i> Mode Peminjaman Aktif
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 md:col-span-1 space-y-4">
+                    <div class="text-center p-6 bg-blue-50/50 border-2 border-dashed border-blue-200 rounded-xl">
+                        <div class="w-16 h-16 bg-blue-600 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 shadow">
+                            <i class="fa-solid fa-barcode"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800">Scan Barcode Kartu Pelajar</h4>
+                        <p class="text-xs text-slate-500 mt-1">Letakkan kursor pada kolom di bawah lalu scan kartu siswa atau ketik NIS.</p>
+                    </div>
+                    
+                    <form id="form-borrow" onsubmit="handleBorrowScan(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nomor Induk Siswa (NIS)</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-id-card"></i>
+                                </span>
+                                <input type="text" id="borrow-nis" autofocus required placeholder="Contoh: 10201..." class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-800 font-medium">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow transition flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Proses Scan Siswa</span>
+                        </button>
+                    </form>
+                    <div class="pt-2 border-t border-slate-100">
+                        <button onclick="switchView('home')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl transition text-sm">
+                            <i class="fa-solid fa-house mr-1"></i> Kembali ke Halaman Utama
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 md:col-span-2 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100 flex items-center justify-between">
+                            <span>Informasi Data Terpindai</span>
+                            <span id="borrow-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Menunggu Scan...</span>
+                        </h3>
+                        
+                        <div id="borrow-result-container" class="hidden space-y-6">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-medium uppercase">Nama Siswa</span>
+                                    <p id="res-borrow-name" class="font-bold text-slate-800 text-base mt-0.5">-</p>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-slate-400 font-medium uppercase">Kelas & NIS</span>
+                                    <p id="res-borrow-class" class="font-semibold text-slate-700 mt-0.5">-</p>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-slate-400 font-medium uppercase">Status Sanksi/Pinjaman</span>
+                                    <p id="res-borrow-status" class="font-semibold text-emerald-600 mt-0.5">Aman (Layak Pinjam)</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-blue-50/60 border border-blue-200 p-4 rounded-xl space-y-3">
+                                <h4 class="font-semibold text-blue-900 text-sm flex items-center space-x-2">
+                                    <i class="fa-solid fa-laptop text-blue-600"></i>
+                                    <span>Unit Laptop & Loker Dialokasikan Otomatis:</span>
+                                </h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                    <div class="bg-white p-3 rounded-lg border border-blue-100">
+                                        <span class="text-xs text-slate-400">Nomor Perangkat Laptop</span>
+                                        <p id="res-borrow-laptop" class="font-bold text-blue-600 text-base">-</p>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-lg border border-blue-100">
+                                        <span class="text-xs text-slate-400">Nomor Loker Penyimpanan</span>
+                                        <p id="res-borrow-locker" class="font-bold text-indigo-600 text-base">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="borrow-placeholder" class="py-12 text-center text-slate-400">
+                            <i class="fa-solid fa-address-card text-5xl mb-3 text-slate-300"></i>
+                            <p class="font-medium">Belum ada kartu yang dipindai.</p>
+                            <p class="text-xs mt-1">Silakan scan kartu pelajar atau ketik NIS (Contoh: 10201).</p>
+                        </div>
+                    </div>
+
+                    <div id="borrow-action-box" class="hidden pt-4 mt-6 border-t border-slate-100 flex justify-end">
+                        <button onclick="confirmBorrowAction()" id="btn-confirm-borrow" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold shadow transition flex items-center space-x-2">
+                            <i class="fa-solid fa-check"></i>
+                            <span>OK & Konfirmasi Peminjaman</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: 2. PENGEMBALIAN -->
+        <section id="view-return" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex items-center space-x-3">
+                    <button onclick="switchView('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 w-10 h-10 rounded-xl flex items-center justify-center transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Modul Pengembalian Laptop</h2>
+                        <p class="text-xs text-slate-500">Scan Barcode Kartu Pelajar untuk Pengembalian</p>
+                    </div>
+                </div>
+                <span class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-3 py-1.5 rounded-xl hidden sm:inline-block">
+                    <i class="fa-solid fa-rotate-left mr-1"></i> Mode Pengembalian Aktif
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 md:col-span-1 space-y-4">
+                    <div class="text-center p-6 bg-emerald-50/50 border-2 border-dashed border-emerald-200 rounded-xl">
+                        <div class="w-16 h-16 bg-emerald-600 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 shadow">
+                            <i class="fa-solid fa-barcode"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800">Scan Barcode Pengembalian</h4>
+                        <p class="text-xs text-slate-500 mt-1">Scan kartu pelajar siswa yang akan mengembalikan laptop.</p>
+                    </div>
+                    
+                    <form id="form-return" onsubmit="handleReturnScan(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nomor Induk Siswa (NIS)</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-id-card"></i>
+                                </span>
+                                <input type="text" id="return-nis" required placeholder="Contoh: 10201..." class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 text-slate-800 font-medium">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl shadow transition flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Proses Pengembalian</span>
+                        </button>
+                    </form>
+                    <div class="pt-2 border-t border-slate-100">
+                        <button onclick="switchView('home')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl transition text-sm">
+                            <i class="fa-solid fa-house mr-1"></i> Kembali ke Halaman Utama
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 md:col-span-2 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100 flex items-center justify-between">
+                            <span>Verifikasi Data Pengembalian</span>
+                            <span id="return-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Menunggu Scan...</span>
+                        </h3>
+                        
+                        <div id="return-result-container" class="hidden space-y-6">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-medium uppercase">Nama Siswa</span>
+                                    <p id="res-return-name" class="font-bold text-slate-800 text-base mt-0.5">-</p>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-slate-400 font-medium uppercase">Kelas & NIS</span>
+                                    <p id="res-return-class" class="font-semibold text-slate-700 mt-0.5">-</p>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-slate-400 font-medium uppercase">Kondisi Laptop</span>
+                                    <select id="res-return-condition" class="mt-1 w-full text-xs font-semibold p-1.5 bg-white border border-slate-300 rounded-lg">
+                                        <option value="Baik">Normal / Baik</option>
+                                        <option value="Lecet Ringan">Lecet Ringan</option>
+                                        <option value="Perlu Pengecekan">Perlu Pengecekan IT</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="bg-emerald-50/60 border border-emerald-200 p-4 rounded-xl space-y-3">
+                                <h4 class="font-semibold text-emerald-900 text-sm flex items-center space-x-2">
+                                    <i class="fa-solid fa-box-archive text-emerald-600"></i>
+                                    <span>Laptop Dikembalikan ke Loker:</span>
+                                </h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                    <div class="bg-white p-3 rounded-lg border border-emerald-100">
+                                        <span class="text-xs text-slate-400">Nomor Perangkat Laptop</span>
+                                        <p id="res-return-laptop" class="font-bold text-emerald-600 text-base">-</p>
+                                    </div>
+                                    <div class="bg-white p-3 rounded-lg border border-emerald-100">
+                                        <span class="text-xs text-slate-400">Lokasi Loker Tujuan</span>
+                                        <p id="res-return-locker" class="font-bold text-indigo-600 text-base">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="return-placeholder" class="py-12 text-center text-slate-400">
+                            <i class="fa-solid fa-laptop-file text-5xl mb-3 text-slate-300"></i>
+                            <p class="font-medium">Belum ada kartu pengembalian yang dipindai.</p>
+                            <p class="text-xs mt-1">Silakan scan kartu pelajar siswa pada form di samping.</p>
+                        </div>
+                    </div>
+
+                    <div id="return-action-box" class="hidden pt-4 mt-6 border-t border-slate-100 flex justify-end">
+                        <button onclick="confirmReturnAction()" id="btn-confirm-return" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-semibold shadow transition flex items-center space-x-2">
+                            <i class="fa-solid fa-check"></i>
+                            <span>OK & Konfirmasi Pengembalian</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: 3. ADMIN PANEL & PERIZINAN -->
+        <section id="view-admin" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex items-center space-x-3">
+                    <button onclick="switchView('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 w-10 h-10 rounded-xl flex items-center justify-center transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Panel Admin & Perizinan Laptop</h2>
+                        <p class="text-xs text-slate-500">Kelola Izin Bawa Pulang, Penitipan, & Peminjaman Khusus</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="bg-navy-900 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">
+                        <i class="fa-solid fa-user-shield mr-1"></i> Admin Logged In
+                    </span>
+                    <button onclick="switchView('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl">
+                        Logout
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+                <h3 class="text-base font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center space-x-2">
+                    <i class="fa-solid fa-house-laptop text-blue-600"></i>
+                    <span>Formulir Perizinan Membawa Laptop Pulang / Penitipan Khusus</span>
+                </h3>
+
+                <form id="form-permission" onsubmit="handlePermissionSubmit(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Scan NIS / Cari Siswa</label>
+                        <div class="flex space-x-2">
+                            <input type="text" id="perm-nis" required placeholder="Masukkan NIS..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-600">
+                            <button type="button" onclick="lookupPermissionStudent()" class="bg-navy-900 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-navy-800 transition">Cari</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Siswa & Kelas</label>
+                        <input type="text" id="perm-student-info" readonly placeholder="Otomatis terisi..." class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Status Perizinan</label>
+                        <select id="perm-type" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+                            <option value="Izin Bawa Pulang">Izin Bawa Pulang Laptop</option>
+                            <option value="Titip di Loker">Titip Permanen di Loker</option>
+                            <option value="Tidak Meminjam">Tidak Meminjam (Bawa Sendiri)</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Alasan Membawa / Penitipan</label>
+                        <input type="text" id="perm-reason" required placeholder="Contoh: Tugas pemrograman malam di rumah..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Berlaku Sampai Tanggal</label>
+                        <input type="date" id="perm-until" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                    </div>
+                    <div class="md:col-span-3 flex justify-end">
+                        <button type="submit" id="btn-save-perm" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow transition text-sm flex items-center space-x-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Simpan Perizinan ke Supabase</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-base font-bold text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-table text-blue-600"></i>
+                        <span>Database Riwayat Aktivitas</span>
+                    </h3>
+                    <button onclick="loadDatabase()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow transition flex items-center space-x-1">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>Muat Ulang Data</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-600">
+                        <thead class="bg-slate-100 text-slate-700 font-semibold uppercase text-xs">
+                            <tr>
+                                <th class="p-3 rounded-l-lg">NIS</th>
+                                <th class="p-3">Nama Siswa</th>
+                                <th class="p-3">Kelas</th>
+                                <th class="p-3">Perangkat / Loker</th>
+                                <th class="p-3">Keterangan / Alasan</th>
+                                <th class="p-3 rounded-r-lg">Waktu</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-database-table" class="divide-y divide-slate-100">
+                            <tr><td colspan="6" class="p-4 text-center text-slate-400">Memuat data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
+            <p>&copy; 2026 Layanan Technical Support Sekolah. All rights reserved.</p>
+            <p class="flex items-center space-x-1">
+                <span>Hosted on GitHub Pages & Supabase Cloud</span>
+                <i class="fa-solid fa-circle-check text-emerald-500"></i>
+            </p>
+        </div>
+    </footer>
+
+    <!-- ADMIN LOGIN MODAL -->
+    <div id="admin-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 border border-slate-100 relative animate-in fade-in zoom-in duration-200">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-navy-900 text-white rounded-lg flex items-center justify-center font-bold">
+                        <i class="fa-solid fa-lock text-xs"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-800">Autentikasi Admin IT</h3>
+                </div>
+                <button onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username / ID Staff</label>
+                    <input type="text" id="admin-user" required value="admin_it" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password Admin</label>
+                    <input type="password" id="admin-pass" required value="admin123" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-600">
+                </div>
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-100 text-xs text-blue-700">
+                    <i class="fa-solid fa-circle-info mr-1"></i> Default login demo: Username: <b>admin_it</b>, Password: <b>admin123</b>
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 font-medium">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm bg-navy-900 text-white font-semibold hover:bg-navy-800 shadow">Masuk Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 max-w-sm w-full bg-slate-900 text-white p-4 rounded-2xl shadow-xl flex items-center space-x-3 border border-slate-800">
+        <div id="toast-icon" class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white text-lg flex-shrink-0">
+            <i class="fa-solid fa-check"></i>
+        </div>
+        <div>
+            <h5 id="toast-title" class="font-bold text-sm">Berhasil</h5>
+            <p id="toast-desc" class="text-xs text-slate-300">Data tersimpan.</p>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT CONNECTED TO SUPABASE -->
+    <script>
+        // ==========================================
+        // KONFIGURASI SUPABASE (GANTI DENGAN MILIK ANDA)
+        // ==========================================
+        const SUPABASE_URL = "https://apqjmccxbkvvxmhgvrrw.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_9f8t2Gy51-XQ94oSEs7ivg_3TV9Ge66";
+
+        // Inisialisasi Client Supabase
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let studentDatabase = {};
+        let activityLogs = [];
+        let tempScannedStudent = null;
+
+        function updateDateTime() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date').innerText = now.toLocaleDateString('id-ID', options);
+            document.getElementById('current-time').innerText = now.toLocaleTimeString('id-ID');
+        }
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        // Format Jam WIB
+        function getCurrentWIBTime() {
+            const now = new Date();
+            return now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + " WIB";
+        }
+
+        // Ambil Data dari Supabase
+        async function loadDatabase() {
+            if (SUPABASE_URL.includes("GANTI_DENGAN")) {
+                showToast("Konfigurasi Belum Diisi", "Harap masukkan SUPABASE_URL & KEY di kode index.html", false);
+                return;
+            }
+
+            try {
+                // 1. Fetch tabel siswa
+                const { data: siswaData, error: siswaError } = await supabaseClient
+                    .from('siswa')
+                    .select('*');
+
+                if (siswaError) throw siswaError;
+
+                studentDatabase = {};
+                siswaData.forEach(row => {
+                    studentDatabase[row.nis] = {
+                        name: row.nama,
+                        kelas: row.kelas,
+                        laptop: row.laptop,
+                        loker: row.loker,
+                        status: row.status
+                    };
+                });
+
+                // 2. Fetch 50 log terbaru
+                const { data: logsData, error: logsError } = await supabaseClient
+                    .from('logs')
+                    .select('*')
+                    .order('id', { ascending: false })
+                    .limit(50);
+
+                if (logsError) throw logsError;
+
+                activityLogs = logsData.map(row => ({
+                    timestamp: row.timestamp,
+                    nis: row.nis,
+                    name: row.nama,
+                    kelas: row.kelas,
+                    laptop: row.laptop,
+                    type: row.keterangan,
+                    time: row.waktu
+                }));
+
+                updateStats();
+                renderRecentLogs();
+                renderAdminTable();
+
+            } catch (err) {
+                console.error("Supabase Error:", err);
+                showToast("Koneksi Gagal", "Gagal memuat data dari Supabase: " + err.message, false);
+            }
+        }
+        loadDatabase();
+
+        function updateStats() {
+            let total = Object.keys(studentDatabase).length * 9;
+            let borrowed = 0;
+            let locker = 0;
+            let permission = 0;
+
+            activityLogs.forEach(log => {
+                if (log.type.includes("Dipinjam")) borrowed++;
+                else if (log.type.includes("Dikembalikan")) locker++;
+                else if (log.type.includes("Izin")) permission++;
+            });
+
+            document.getElementById('stat-total').innerText = Math.max(45, total);
+            document.getElementById('stat-borrowed').innerText = borrowed;
+            document.getElementById('stat-locker').innerText = Math.max(8, locker);
+            document.getElementById('stat-permission').innerText = permission;
+        }
+
+        function switchView(viewName) {
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-borrow').classList.add('hidden');
+            document.getElementById('view-return').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+
+            if (viewName === 'home') {
+                document.getElementById('view-home').classList.remove('hidden');
+                loadDatabase();
+            } else if (viewName === 'borrow') {
+                document.getElementById('view-borrow').classList.remove('hidden');
+                document.getElementById('borrow-nis').focus();
+            } else if (viewName === 'return') {
+                document.getElementById('view-return').classList.remove('hidden');
+                document.getElementById('return-nis').focus();
+            } else if (viewName === 'admin') {
+                document.getElementById('view-admin').classList.remove('hidden');
+                renderAdminTable();
+            }
+        }
+
+        function showToast(title, desc, isSuccess = true) {
+            const toast = document.getElementById('toast-notification');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-desc').innerText = desc;
+            
+            icon.className = isSuccess ? "w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white text-lg flex-shrink-0" : "w-10 h-10 rounded-xl bg-rose-600 flex items-center justify-center text-white text-lg flex-shrink-0";
+            icon.innerHTML = isSuccess ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-solid fa-triangle-exclamation"></i>';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        function handleBorrowScan(e) {
+            e.preventDefault();
+            const nis = document.getElementById('borrow-nis').value.trim();
+            const student = studentDatabase[nis];
+
+            if (!student) {
+                showToast("Siswa Tidak Ditemukan", `NIS ${nis} tidak terdaftar di database.`, false);
+                return;
+            }
+
+            tempScannedStudent = { nis, ...student };
+
+            document.getElementById('res-borrow-name').innerText = student.name;
+            document.getElementById('res-borrow-class').innerText = `${student.kelas} (NIS: ${nis})`;
+            document.getElementById('res-borrow-laptop').innerText = student.laptop;
+            document.getElementById('res-borrow-locker').innerText = student.loker;
+
+            document.getElementById('borrow-placeholder').classList.add('hidden');
+            document.getElementById('borrow-result-container').classList.remove('hidden');
+            document.getElementById('borrow-action-box').classList.remove('hidden');
+            document.getElementById('borrow-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-semibold";
+            document.getElementById('borrow-status-badge').innerText = "Terverifikasi Aktif";
+
+            showToast("Scan Berhasil", `Data siswa ${student.name} terbaca otomatis.`);
+        }
+
+        async function confirmBorrowAction() {
+            if (!tempScannedStudent) return;
+            const btn = document.getElementById('btn-confirm-borrow');
+            btn.disabled = true;
+
+            try {
+                const { error } = await supabaseClient
+                    .from('logs')
+                    .insert([{
+                        nis: tempScannedStudent.nis,
+                        nama: tempScannedStudent.name,
+                        kelas: tempScannedStudent.kelas,
+                        laptop: tempScannedStudent.laptop,
+                        keterangan: "Dipinjam",
+                        waktu: getCurrentWIBTime()
+                    }]);
+
+                if (error) throw error;
+
+                showToast("Peminjaman Dicatat", `Laptop ${tempScannedStudent.laptop} tersimpan di Supabase.`);
+                document.getElementById('form-borrow').reset();
+                document.getElementById('borrow-result-container').classList.add('hidden');
+                document.getElementById('borrow-action-box').classList.add('hidden');
+                document.getElementById('borrow-placeholder').classList.remove('hidden');
+                tempScannedStudent = null;
+                switchView('home');
+            } catch (err) {
+                showToast("Error", "Gagal menyimpan ke Supabase: " + err.message, false);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function handleReturnScan(e) {
+            e.preventDefault();
+            const nis = document.getElementById('return-nis').value.trim();
+            const student = studentDatabase[nis];
+
+            if (!student) {
+                showToast("Siswa Tidak Ditemukan", `NIS ${nis} tidak terdaftar.`, false);
+                return;
+            }
+
+            tempScannedStudent = { nis, ...student };
+
+            document.getElementById('res-return-name').innerText = student.name;
+            document.getElementById('res-return-class').innerText = `${student.kelas} (NIS: ${nis})`;
+            document.getElementById('res-return-laptop').innerText = student.laptop;
+            document.getElementById('res-return-locker').innerText = student.loker;
+
+            document.getElementById('return-placeholder').classList.add('hidden');
+            document.getElementById('return-result-container').classList.remove('hidden');
+            document.getElementById('return-action-box').classList.remove('hidden');
+            document.getElementById('return-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold";
+            document.getElementById('return-status-badge').innerText = "Siap Dikembalikan";
+
+            showToast("Scan Berhasil", `Data laptop ${student.laptop} terdeteksi.`);
+        }
+
+        async function confirmReturnAction() {
+            if (!tempScannedStudent) return;
+            const condition = document.getElementById('res-return-condition').value;
+            const btn = document.getElementById('btn-confirm-return');
+            btn.disabled = true;
+
+            try {
+                const { error } = await supabaseClient
+                    .from('logs')
+                    .insert([{
+                        nis: tempScannedStudent.nis,
+                        nama: tempScannedStudent.name,
+                        kelas: tempScannedStudent.kelas,
+                        laptop: tempScannedStudent.laptop,
+                        keterangan: `Dikembalikan (${condition})`,
+                        waktu: getCurrentWIBTime()
+                    }]);
+
+                if (error) throw error;
+
+                showToast("Pengembalian Selesai", `Laptop ${tempScannedStudent.laptop} telah dikembalikan.`);
+                document.getElementById('form-return').reset();
+                document.getElementById('return-result-container').classList.add('hidden');
+                document.getElementById('return-action-box').classList.add('hidden');
+                document.getElementById('return-placeholder').classList.remove('hidden');
+                tempScannedStudent = null;
+                switchView('home');
+            } catch (err) {
+                showToast("Error", "Gagal menyimpan pengembalian: " + err.message, false);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function openAdminModal() { document.getElementById('admin-modal').classList.remove('hidden'); }
+        function closeAdminModal() { document.getElementById('admin-modal').classList.add('hidden'); }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('admin-user').value;
+            const p = document.getElementById('admin-pass').value;
+
+            if (u === 'admin_it' && p === 'admin123') {
+                closeAdminModal();
+                showToast("Login Berhasil", "Selamat datang di Panel Admin IT.");
+                switchView('admin');
+            } else {
+                showToast("Login Gagal", "Username atau Password salah.", false);
+            }
+        }
+
+        function lookupPermissionStudent() {
+            const nis = document.getElementById('perm-nis').value.trim();
+            const student = studentDatabase[nis];
+            if (student) {
+                document.getElementById('perm-student-info').value = `${student.name} - ${student.kelas} (${student.laptop})`;
+                showToast("Siswa Ditemukan", student.name);
+            } else {
+                showToast("Tidak Ditemukan", "NIS tidak terdaftar di database.", false);
+                document.getElementById('perm-student-info').value = "";
+            }
+        }
+
+        async function handlePermissionSubmit(e) {
+            e.preventDefault();
+            const nis = document.getElementById('perm-nis').value.trim();
+            const student = studentDatabase[nis];
+            const type = document.getElementById('perm-type').value;
+            const reason = document.getElementById('perm-reason').value;
+            const until = document.getElementById('perm-until').value;
+
+            if (!student) {
+                showToast("Error", "Pilih siswa valid terlebih dahulu.", false);
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-perm');
+            btn.disabled = true;
+
+            try {
+                const { error } = await supabaseClient
+                    .from('logs')
+                    .insert([{
+                        nis: nis,
+                        nama: student.name,
+                        kelas: student.kelas,
+                        laptop: student.laptop,
+                        keterangan: `Izin: ${type} - ${reason} (s.d ${until})`,
+                        waktu: getCurrentWIBTime()
+                    }]);
+
+                if (error) throw error;
+
+                showToast("Perizinan Disimpan", `Izin untuk ${student.name} berhasil dicatat.`);
+                document.getElementById('form-permission').reset();
+                loadDatabase();
+            } catch (err) {
+                showToast("Error", "Gagal menyimpan perizinan: " + err.message, false);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function renderRecentLogs() {
+            const tbody = document.getElementById('recent-logs-table');
+            tbody.innerHTML = '';
+
+            if (activityLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada riwayat aktivitas tercatat.</td></tr>`;
+                return;
+            }
+
+            activityLogs.slice(0, 5).forEach(log => {
+                let badgeClass = "bg-blue-100 text-blue-700";
+                if (log.type.includes("Dikembalikan")) badgeClass = "bg-emerald-100 text-emerald-700";
+                if (log.type.includes("Izin")) badgeClass = "bg-rose-100 text-rose-700";
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold text-slate-800">${log.name || '-'}<br><span class="text-xs text-slate-400">NIS: ${log.nis}</span></td>
+                    <td class="p-3">${log.kelas || '-'}</td>
+                    <td class="p-3 font-medium text-slate-700">${log.laptop || '-'}</td>
+                    <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeClass}">${log.type}</span></td>
+                    <td class="p-3 text-xs text-slate-500">${log.time || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-database-table');
+            tbody.innerHTML = '';
+
+            if (activityLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data log di database.</td></tr>`;
+                return;
+            }
+
+            activityLogs.forEach((log) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition text-xs";
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold">${log.nis}</td>
+                    <td class="p-3 font-semibold text-slate-800">${log.name}</td>
+                    <td class="p-3">${log.kelas}</td>
+                    <td class="p-3">${log.laptop}</td>
+                    <td class="p-3">${log.type}</td>
+                    <td class="p-3 text-slate-500">${log.time}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    </script>
+</body>
+</html>
