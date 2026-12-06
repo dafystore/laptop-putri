@@ -1219,6 +1219,27 @@
 
             if (!student) {
                 showToast("Siswa Tidak Ditemukan", `NIS ${nis} tidak terdaftar di database.`, false);
+                document.getElementById('borrow-nis').select();
+                return;
+            }
+
+            // Validasi status transaksi terkini (1 kali transaksi)
+            const currentStates = getComputedStudentStates();
+            const stateInfo = currentStates.find(item => item.nis === nis);
+
+            if (stateInfo && stateInfo.category === 'borrowed') {
+                resetBorrowUI();
+                showToast("Peminjaman Ditolak", `${student.name} masih meminjam laptop ${student.laptop}. Harap kembalikan terlebih dahulu!`, false);
+                document.getElementById('borrow-nis').value = '';
+                document.getElementById('borrow-nis').focus();
+                return;
+            }
+
+            if (stateInfo && stateInfo.category === 'permission') {
+                resetBorrowUI();
+                showToast("Peminjaman Ditolak", `${student.name} berstatus "${stateInfo.statusText}". Silakan lakukan Pengembalian terlebih dahulu.`, false);
+                document.getElementById('borrow-nis').value = '';
+                document.getElementById('borrow-nis').focus();
                 return;
             }
 
@@ -1238,8 +1259,29 @@
             showToast("Scan Berhasil", `Data siswa ${student.name} terbaca otomatis.`);
         }
 
+        function resetBorrowUI() {
+            document.getElementById('borrow-result-container').classList.add('hidden');
+            document.getElementById('borrow-action-box').classList.add('hidden');
+            document.getElementById('borrow-placeholder').classList.remove('hidden');
+            document.getElementById('borrow-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500";
+            document.getElementById('borrow-status-badge').innerText = "Menunggu Scan...";
+            tempScannedStudent = null;
+        }
+
         async function confirmBorrowAction() {
             if (!tempScannedStudent) return;
+
+            // Cek ulang status sebelum menyimpan (mencegah klik ganda / 2x transaksi)
+            const currentStates = getComputedStudentStates();
+            const stateInfo = currentStates.find(item => item.nis === tempScannedStudent.nis);
+            if (stateInfo && (stateInfo.category === 'borrowed' || stateInfo.category === 'permission')) {
+                showToast("Transaksi Ditolak", `Status ${tempScannedStudent.name} sudah tercatat (${stateInfo.statusText}).`, false);
+                document.getElementById('form-borrow').reset();
+                resetBorrowUI();
+                document.getElementById('borrow-nis').focus();
+                return;
+            }
+
             const btn = document.getElementById('btn-confirm-borrow');
             btn.disabled = true;
 
@@ -1259,14 +1301,9 @@
 
                 showToast("Peminjaman Dicatat", `Laptop ${tempScannedStudent.laptop} tersimpan. Silakan scan siswa berikutnya.`);
                 document.getElementById('form-borrow').reset();
-                document.getElementById('borrow-result-container').classList.add('hidden');
-                document.getElementById('borrow-action-box').classList.add('hidden');
-                document.getElementById('borrow-placeholder').classList.remove('hidden');
-                document.getElementById('borrow-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500";
-                document.getElementById('borrow-status-badge').innerText = "Menunggu Scan...";
-                tempScannedStudent = null;
+                resetBorrowUI();
                 document.getElementById('borrow-nis').focus();
-                loadDatabase();
+                await loadDatabase();
             } catch (err) {
                 showToast("Error", "Gagal menyimpan ke Supabase: " + err.message, false);
             } finally {
@@ -1281,6 +1318,19 @@
 
             if (!student) {
                 showToast("Siswa Tidak Ditemukan", `NIS ${nis} tidak terdaftar.`, false);
+                document.getElementById('return-nis').select();
+                return;
+            }
+
+            // Validasi: hanya bisa mengembalikan jika statusnya sedang dipinjam atau izin bawa pulang
+            const currentStates = getComputedStudentStates();
+            const stateInfo = currentStates.find(item => item.nis === nis);
+
+            if (stateInfo && stateInfo.category === 'locker') {
+                resetReturnUI();
+                showToast("Pengembalian Ditolak", `Laptop ${student.laptop} (${student.name}) sudah berada di loker / belum dipinjam!`, false);
+                document.getElementById('return-nis').value = '';
+                document.getElementById('return-nis').focus();
                 return;
             }
 
@@ -1295,13 +1345,34 @@
             document.getElementById('return-result-container').classList.remove('hidden');
             document.getElementById('return-action-box').classList.remove('hidden');
             document.getElementById('return-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold";
-            document.getElementById('return-status-badge').innerText = "Siap Dikembalikan";
+            document.getElementById('return-status-badge').innerText = stateInfo && stateInfo.category === 'permission' ? "Pengembalian Izin Pulang" : "Siap Dikembalikan";
 
             showToast("Scan Berhasil", `Data laptop ${student.laptop} terdeteksi.`);
         }
 
+        function resetReturnUI() {
+            document.getElementById('return-result-container').classList.add('hidden');
+            document.getElementById('return-action-box').classList.add('hidden');
+            document.getElementById('return-placeholder').classList.remove('hidden');
+            document.getElementById('return-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500";
+            document.getElementById('return-status-badge').innerText = "Menunggu Scan...";
+            tempScannedStudent = null;
+        }
+
         async function confirmReturnAction() {
             if (!tempScannedStudent) return;
+
+            // Cek ulang status sebelum menyimpan (mencegah klik ganda / 2x pengembalian)
+            const currentStates = getComputedStudentStates();
+            const stateInfo = currentStates.find(item => item.nis === tempScannedStudent.nis);
+            if (stateInfo && stateInfo.category === 'locker') {
+                showToast("Transaksi Ditolak", `Laptop ${tempScannedStudent.laptop} sudah tercatat dikembalikan di loker.`, false);
+                document.getElementById('form-return').reset();
+                resetReturnUI();
+                document.getElementById('return-nis').focus();
+                return;
+            }
+
             const condition = document.getElementById('res-return-condition').value;
             const btn = document.getElementById('btn-confirm-return');
             btn.disabled = true;
@@ -1322,14 +1393,9 @@
 
                 showToast("Pengembalian Selesai", `Laptop ${tempScannedStudent.laptop} telah dikembalikan. Silakan scan berikutnya.`);
                 document.getElementById('form-return').reset();
-                document.getElementById('return-result-container').classList.add('hidden');
-                document.getElementById('return-action-box').classList.add('hidden');
-                document.getElementById('return-placeholder').classList.remove('hidden');
-                document.getElementById('return-status-badge').className = "text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-500";
-                document.getElementById('return-status-badge').innerText = "Menunggu Scan...";
-                tempScannedStudent = null;
+                resetReturnUI();
                 document.getElementById('return-nis').focus();
-                loadDatabase();
+                await loadDatabase();
             } catch (err) {
                 showToast("Error", "Gagal menyimpan pengembalian: " + err.message, false);
             } finally {
