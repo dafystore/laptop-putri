@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS SDK CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- SheetJS (XLSX) untuk Import & Template Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <!-- Font Inter & FontAwesome -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -90,48 +92,51 @@
 
             <!-- DASHBOARD STATISTICS -->
             <div>
-                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
-                    <i class="fa-solid fa-chart-pie text-blue-600"></i>
-                    <span>Statistik Inventaris Laptop (Cloud Supabase)</span>
-                </h3>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-1">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-pie text-blue-600"></i>
+                        <span>Statistik Inventaris Laptop (Cloud Supabase)</span>
+                    </h3>
+                    <span class="text-xs text-slate-500"><i class="fa-solid fa-hand-pointer text-blue-500 mr-1"></i> Klik kartu di bawah untuk melihat daftar lengkap</span>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div onclick="openCategoryModal('total')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:border-blue-500 hover:shadow-md transition cursor-pointer flex items-center justify-between group">
                         <div>
-                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Laptop</p>
-                            <h4 id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">45</h4>
-                            <p class="text-xs text-slate-500 mt-1">Unit terdaftar di database</p>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider group-hover:text-blue-600 transition">Total Laptop</p>
+                            <h4 id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">0</h4>
+                            <p class="text-xs text-blue-600 font-medium mt-1 flex items-center">Lihat daftar <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i></p>
                         </div>
-                        <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl">
+                        <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-blue-600 group-hover:text-white transition">
                             <i class="fa-solid fa-laptop"></i>
                         </div>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div onclick="openCategoryModal('borrowed')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:border-amber-500 hover:shadow-md transition cursor-pointer flex items-center justify-between group">
                         <div>
-                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Sedang Dipinjam</p>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider group-hover:text-amber-600 transition">Sedang Dipinjam</p>
                             <h4 id="stat-borrowed" class="text-2xl font-bold text-amber-600 mt-1">0</h4>
-                            <p class="text-xs text-slate-500 mt-1">Aktif digunakan siswa</p>
+                            <p class="text-xs text-amber-600 font-medium mt-1 flex items-center">Lihat daftar <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i></p>
                         </div>
-                        <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl">
+                        <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-amber-600 group-hover:text-white transition">
                             <i class="fa-solid fa-user-clock"></i>
                         </div>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div onclick="openCategoryModal('locker')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:border-indigo-500 hover:shadow-md transition cursor-pointer flex items-center justify-between group">
                         <div>
-                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Di Loker / Kembali</p>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider group-hover:text-indigo-600 transition">Di Loker / Kembali</p>
                             <h4 id="stat-locker" class="text-2xl font-bold text-indigo-600 mt-1">0</h4>
-                            <p class="text-xs text-slate-500 mt-1">Tersimpan aman di loker</p>
+                            <p class="text-xs text-indigo-600 font-medium mt-1 flex items-center">Lihat daftar <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i></p>
                         </div>
-                        <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl">
+                        <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-indigo-600 group-hover:text-white transition">
                             <i class="fa-solid fa-box-archive"></i>
                         </div>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div onclick="openCategoryModal('permission')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 hover:border-rose-500 hover:shadow-md transition cursor-pointer flex items-center justify-between group">
                         <div>
-                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Izin Bawa Pulang</p>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider group-hover:text-rose-600 transition">Izin Bawa Pulang</p>
                             <h4 id="stat-permission" class="text-2xl font-bold text-rose-600 mt-1">0</h4>
-                            <p class="text-xs text-slate-500 mt-1">Membawa laptop luar/pulang</p>
+                            <p class="text-xs text-rose-600 font-medium mt-1 flex items-center">Lihat daftar <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i></p>
                         </div>
-                        <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-xl">
+                        <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-xl group-hover:bg-rose-600 group-hover:text-white transition">
                             <i class="fa-solid fa-house-laptop"></i>
                         </div>
                     </div>
@@ -504,6 +509,75 @@
                 </form>
             </div>
 
+            <!-- KELOLA & IMPORT DATA SISWA / LAPTOP (EXCEL & MANUAL) -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 flex items-center space-x-2">
+                            <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                            <span>Import Massal & Kelola Data Master Siswa / Laptop</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Unggah file Excel (.xlsx / .csv) untuk memasukkan ratusan data sekaligus ke Supabase.</p>
+                    </div>
+                    <button type="button" onclick="downloadExcelTemplate()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center space-x-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Download Template Excel</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Kotak Import File Excel -->
+                    <div class="bg-slate-50 p-5 rounded-2xl border-2 border-dashed border-slate-300 flex flex-col justify-between space-y-4">
+                        <div class="space-y-2">
+                            <span class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">Import Sekaligus</span>
+                            <h4 class="font-bold text-slate-800 text-sm">Upload File Excel (.xlsx / .xls / .csv)</h4>
+                            <p class="text-xs text-slate-500">Pastikan nama kolom di baris pertama file Excel adalah: <code class="bg-white px-1.5 py-0.5 rounded border text-slate-700 font-semibold">NIS</code>, <code class="bg-white px-1.5 py-0.5 rounded border text-slate-700 font-semibold">Nama</code>, <code class="bg-white px-1.5 py-0.5 rounded border text-slate-700 font-semibold">Kelas</code>, <code class="bg-white px-1.5 py-0.5 rounded border text-slate-700 font-semibold">Laptop</code>, <code class="bg-white px-1.5 py-0.5 rounded border text-slate-700 font-semibold">Loker</code>.</p>
+                        </div>
+                        <div class="space-y-3">
+                            <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-navy-900 file:text-white hover:file:bg-navy-800 cursor-pointer bg-white p-2 rounded-xl border border-slate-200">
+                            <button type="button" id="btn-import-excel" onclick="handleExcelImport()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl shadow transition text-sm flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span>Proses & Import ke Database</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Form Tambah 1 Siswa Manual -->
+                    <form id="form-add-student" onsubmit="handleSingleStudentSubmit(event)" class="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-800 text-sm">Tambah / Edit 1 Data Siswa Manual</h4>
+                            <span class="text-[11px] text-slate-400">Otomatis update jika NIS sama</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">NIS</label>
+                                <input type="text" id="add-nis" required placeholder="Contoh: 10204" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Kelas</label>
+                                <input type="text" id="add-kelas" required placeholder="Contoh: XI TKJ 2" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nama Lengkap Siswa</label>
+                                <input type="text" id="add-nama" required placeholder="Nama lengkap siswa..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Kode Laptop</label>
+                                <input type="text" id="add-laptop" required placeholder="Contoh: LP-004" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nomor Loker</label>
+                                <input type="text" id="add-loker" required placeholder="Contoh: Locker #04" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                            </div>
+                        </div>
+                        <button type="submit" id="btn-save-student" class="w-full bg-navy-900 hover:bg-navy-800 text-white font-semibold py-2.5 rounded-xl shadow transition text-xs flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Simpan Data Siswa</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
                 <div class="flex justify-between items-center">
                     <h3 class="text-base font-bold text-slate-800 flex items-center space-x-2">
@@ -583,6 +657,56 @@
         </div>
     </div>
 
+    <!-- MODAL DETAIL DAFTAR KATEGORI (KLIK STATISTIK) -->
+    <div id="category-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 space-y-4 border border-slate-100 flex flex-col max-h-[85vh]">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+                <div class="flex items-center space-x-3">
+                    <div id="cat-modal-icon" class="w-10 h-10 bg-blue-600 text-white rounded-xl flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-laptop"></i>
+                    </div>
+                    <div>
+                        <h3 id="cat-modal-title" class="font-bold text-slate-800 text-lg">Daftar Laptop</h3>
+                        <p id="cat-modal-subtitle" class="text-xs text-slate-500">Menampilkan detail unit dan pemegang saat ini</p>
+                    </div>
+                </div>
+                <button onclick="closeCategoryModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Pencarian Cepat di Dalam Modal -->
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" id="cat-modal-search" oninput="filterCategoryModal()" placeholder="Cari nama siswa, NIS, kelas, atau kode laptop..." class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+
+            <!-- Tabel Daftar -->
+            <div class="overflow-y-auto flex-grow border border-slate-200 rounded-xl">
+                <table class="w-full text-left text-sm text-slate-600">
+                    <thead class="bg-slate-100 text-slate-700 font-semibold uppercase text-xs sticky top-0">
+                        <tr>
+                            <th class="p-3">NIS</th>
+                            <th class="p-3">Nama Siswa</th>
+                            <th class="p-3">Kelas</th>
+                            <th class="p-3">Laptop & Loker</th>
+                            <th class="p-3">Status & Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cat-modal-table" class="divide-y divide-slate-100">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pt-2 flex justify-between items-center text-xs text-slate-500">
+                <span id="cat-modal-count">Menampilkan 0 data</span>
+                <button onclick="closeCategoryModal()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
     <!-- NOTIFICATION TOAST -->
     <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 max-w-sm w-full bg-slate-900 text-white p-4 rounded-2xl shadow-xl flex items-center space-x-3 border border-slate-800">
         <div id="toast-icon" class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white text-lg flex-shrink-0">
@@ -608,6 +732,7 @@
         let studentDatabase = {};
         let activityLogs = [];
         let tempScannedStudent = null;
+        let currentCategoryItems = [];
 
         function updateDateTime() {
             const now = new Date();
@@ -650,12 +775,12 @@
                     };
                 });
 
-                // 2. Fetch 50 log terbaru
+                // 2. Fetch 200 log terbaru untuk menghitung status terakhir setiap unit
                 const { data: logsData, error: logsError } = await supabaseClient
                     .from('logs')
                     .select('*')
                     .order('id', { ascending: false })
-                    .limit(50);
+                    .limit(200);
 
                 if (logsError) throw logsError;
 
@@ -680,22 +805,273 @@
         }
         loadDatabase();
 
-        function updateStats() {
-            let total = Object.keys(studentDatabase).length * 9;
-            let borrowed = 0;
-            let locker = 0;
-            let permission = 0;
-
+        // Hitung status terkini setiap siswa berdasarkan log terakhirnya
+        function getComputedStudentStates() {
+            const latestLogByNis = {};
+            // activityLogs sudah terurut dari terbaru (id DESC)
             activityLogs.forEach(log => {
-                if (log.type.includes("Dipinjam")) borrowed++;
-                else if (log.type.includes("Dikembalikan")) locker++;
-                else if (log.type.includes("Izin")) permission++;
+                if (!latestLogByNis[log.nis]) {
+                    latestLogByNis[log.nis] = log;
+                }
             });
 
-            document.getElementById('stat-total').innerText = Math.max(45, total);
+            const list = [];
+            Object.keys(studentDatabase).forEach(nis => {
+                const s = studentDatabase[nis];
+                const lastLog = latestLogByNis[nis];
+                let category = 'locker'; // Default: tersimpan aman di loker
+                let statusText = 'Tersimpan di Loker';
+                let lastTime = '-';
+
+                if (lastLog) {
+                    lastTime = lastLog.time;
+                    if (lastLog.type.startsWith('Dipinjam')) {
+                        category = 'borrowed';
+                        statusText = lastLog.type;
+                    } else if (lastLog.type.startsWith('Izin')) {
+                        if (lastLog.type.includes('Titip di Loker')) {
+                            category = 'locker';
+                            statusText = lastLog.type;
+                        } else {
+                            category = 'permission';
+                            statusText = lastLog.type;
+                        }
+                    } else if (lastLog.type.startsWith('Dikembalikan')) {
+                        category = 'locker';
+                        statusText = lastLog.type;
+                    }
+                }
+
+                list.push({
+                    nis,
+                    name: s.name,
+                    kelas: s.kelas,
+                    laptop: s.laptop,
+                    loker: s.loker,
+                    category,
+                    statusText,
+                    lastTime
+                });
+            });
+
+            return list;
+        }
+
+        function updateStats() {
+            const allItems = getComputedStudentStates();
+            const total = allItems.length;
+            const borrowed = allItems.filter(i => i.category === 'borrowed').length;
+            const locker = allItems.filter(i => i.category === 'locker').length;
+            const permission = allItems.filter(i => i.category === 'permission').length;
+
+            document.getElementById('stat-total').innerText = total;
             document.getElementById('stat-borrowed').innerText = borrowed;
-            document.getElementById('stat-locker').innerText = Math.max(8, locker);
+            document.getElementById('stat-locker').innerText = locker;
             document.getElementById('stat-permission').innerText = permission;
+        }
+
+        // Buka Modal Daftar Kategori saat Kartu Statistik Diklik
+        function openCategoryModal(type) {
+            const allItems = getComputedStudentStates();
+            const titleEl = document.getElementById('cat-modal-title');
+            const subEl = document.getElementById('cat-modal-subtitle');
+            const iconEl = document.getElementById('cat-modal-icon');
+
+            if (type === 'total') {
+                currentCategoryItems = allItems;
+                titleEl.innerText = "Daftar Total Laptop Terdaftar";
+                subEl.innerText = "Seluruh unit laptop dan siswa yang terdaftar di database";
+                iconEl.className = "w-10 h-10 bg-blue-600 text-white rounded-xl flex items-center justify-center text-lg";
+                iconEl.innerHTML = '<i class="fa-solid fa-laptop"></i>';
+            } else if (type === 'borrowed') {
+                currentCategoryItems = allItems.filter(i => i.category === 'borrowed');
+                titleEl.innerText = "Daftar Laptop Sedang Dipinjam";
+                subEl.innerText = "Unit laptop yang saat ini sedang digunakan siswa di sekolah";
+                iconEl.className = "w-10 h-10 bg-amber-600 text-white rounded-xl flex items-center justify-center text-lg";
+                iconEl.innerHTML = '<i class="fa-solid fa-user-clock"></i>';
+            } else if (type === 'locker') {
+                currentCategoryItems = allItems.filter(i => i.category === 'locker');
+                titleEl.innerText = "Daftar Laptop Di Loker / Sudah Dikembalikan";
+                subEl.innerText = "Unit laptop yang tersimpan aman di dalam loker";
+                iconEl.className = "w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center text-lg";
+                iconEl.innerHTML = '<i class="fa-solid fa-box-archive"></i>';
+            } else if (type === 'permission') {
+                currentCategoryItems = allItems.filter(i => i.category === 'permission');
+                titleEl.innerText = "Daftar Laptop Izin Bawa Pulang / Khusus";
+                subEl.innerText = "Siswa dengan perizinan khusus membawa pulang / tidak meminjam";
+                iconEl.className = "w-10 h-10 bg-rose-600 text-white rounded-xl flex items-center justify-center text-lg";
+                iconEl.innerHTML = '<i class="fa-solid fa-house-laptop"></i>';
+            }
+
+            document.getElementById('cat-modal-search').value = '';
+            renderCategoryModalRows(currentCategoryItems);
+            document.getElementById('category-modal').classList.remove('hidden');
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('category-modal').classList.add('hidden');
+        }
+
+        function filterCategoryModal() {
+            const q = document.getElementById('cat-modal-search').value.toLowerCase().trim();
+            const filtered = currentCategoryItems.filter(item =>
+                item.nis.toLowerCase().includes(q) ||
+                item.name.toLowerCase().includes(q) ||
+                item.kelas.toLowerCase().includes(q) ||
+                item.laptop.toLowerCase().includes(q) ||
+                item.loker.toLowerCase().includes(q)
+            );
+            renderCategoryModalRows(filtered);
+        }
+
+        function renderCategoryModalRows(items) {
+            const tbody = document.getElementById('cat-modal-table');
+            document.getElementById('cat-modal-count').innerText = `Menampilkan ${items.length} data`;
+            tbody.innerHTML = '';
+
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada data laptop dalam kategori ini.</td></tr>`;
+                return;
+            }
+
+            items.forEach(item => {
+                let badgeClass = "bg-indigo-100 text-indigo-700";
+                if (item.category === 'borrowed') badgeClass = "bg-amber-100 text-amber-700";
+                if (item.category === 'permission') badgeClass = "bg-rose-100 text-rose-700";
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold text-slate-700">${item.nis}</td>
+                    <td class="p-3 font-bold text-slate-800">${item.name}</td>
+                    <td class="p-3">${item.kelas}</td>
+                    <td class="p-3 font-semibold text-blue-600">${item.laptop} <span class="text-xs font-normal text-slate-500">(${item.loker})</span></td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeClass}">${item.statusText}</span>
+                        ${item.lastTime !== '-' ? `<div class="text-[11px] text-slate-400 mt-1">Update: ${item.lastTime}</div>` : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Download Template Excel untuk Import Massal
+        function downloadExcelTemplate() {
+            const sampleRows = [
+                { NIS: "10204", Nama: "Rina Marlina", Kelas: "XI TKJ 2", Laptop: "LP-004", Loker: "Locker #04" },
+                { NIS: "10205", Nama: "Dimas Pratama", Kelas: "XI RPL 1", Laptop: "LP-005", Loker: "Locker #05" }
+            ];
+            const worksheet = XLSX.utils.json_to_sheet(sampleRows);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Data_Siswa");
+            XLSX.writeFile(workbook, "Template_Import_Laptop_Siswa.xlsx");
+            showToast("Template Diunduh", "Silakan isi data siswa pada file Excel tersebut lalu upload.");
+        }
+
+        // Proses Import Massal dari Excel / CSV ke Supabase
+        async function handleExcelImport() {
+            const fileInput = document.getElementById('excel-file-input');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showToast("File Belum Dipilih", "Pilih file Excel (.xlsx / .csv) terlebih dahulu.", false);
+                return;
+            }
+
+            const btn = document.getElementById('btn-import-excel');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Memproses Import...</span>';
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+                if (rows.length === 0) {
+                    throw new Error("File Excel kosong atau tidak memiliki baris data.");
+                }
+
+                // Normalisasi nama kolom (tidak sensitif huruf besar/kecil)
+                const formattedData = [];
+                rows.forEach(row => {
+                    const normalized = {};
+                    Object.keys(row).forEach(k => {
+                        normalized[k.trim().toLowerCase()] = String(row[k]).trim();
+                    });
+
+                    const nis = normalized['nis'];
+                    const nama = normalized['nama'] || normalized['nama siswa'];
+                    const kelas = normalized['kelas'];
+                    const laptop = normalized['laptop'] || normalized['kode laptop'];
+                    const loker = normalized['loker'] || normalized['nomor loker'];
+
+                    if (nis && nama) {
+                        formattedData.push({
+                            nis: nis,
+                            nama: nama,
+                            kelas: kelas || '-',
+                            laptop: laptop || '-',
+                            loker: loker || '-',
+                            status: 'Aman'
+                        });
+                    }
+                });
+
+                if (formattedData.length === 0) {
+                    throw new Error("Format kolom tidak sesuai. Pastikan ada kolom NIS dan Nama.");
+                }
+
+                // Upsert massal ke tabel siswa di Supabase
+                const { error } = await supabaseClient
+                    .from('siswa')
+                    .upsert(formattedData, { onConflict: 'nis' });
+
+                if (error) throw error;
+
+                showToast("Import Berhasil", `${formattedData.length} data siswa & laptop berhasil disimpan ke Supabase.`);
+                fileInput.value = "";
+                await loadDatabase();
+
+            } catch (err) {
+                console.error("Import Error:", err);
+                showToast("Gagal Import Excel", err.message, false);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Proses & Import ke Database</span>';
+            }
+        }
+
+        // Tambah / Edit 1 Siswa Manual dari Panel Admin
+        async function handleSingleStudentSubmit(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-save-student');
+            btn.disabled = true;
+
+            const payload = {
+                nis: document.getElementById('add-nis').value.trim(),
+                nama: document.getElementById('add-nama').value.trim(),
+                kelas: document.getElementById('add-kelas').value.trim(),
+                laptop: document.getElementById('add-laptop').value.trim(),
+                loker: document.getElementById('add-loker').value.trim(),
+                status: 'Aman'
+            };
+
+            try {
+                const { error } = await supabaseClient
+                    .from('siswa')
+                    .upsert([payload], { onConflict: 'nis' });
+
+                if (error) throw error;
+
+                showToast("Data Tersimpan", `Siswa ${payload.nama} (${payload.laptop}) berhasil disimpan.`);
+                document.getElementById('form-add-student').reset();
+                await loadDatabase();
+            } catch (err) {
+                showToast("Gagal Menyimpan", err.message, false);
+            } finally {
+                btn.disabled = false;
+            }
         }
 
         function switchView(viewName) {
